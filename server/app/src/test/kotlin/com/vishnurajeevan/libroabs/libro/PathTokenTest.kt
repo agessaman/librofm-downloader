@@ -346,6 +346,28 @@ class PathTokenTest {
   }
 
   @Test
+  fun testPeriodStyleSeriesNumber() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED. BOOK_TITLE"
+    assertEquals("Jane Doe/Amazing Series/04. The Great Novel", File(fourthInSeriesBook.createPath(pathPattern)).path)
+    assertEquals("Jane Doe/Amazing Series/The Great Novel", File(seriesWithoutNumberBook.createPath(pathPattern)).path)
+    assertEquals("John Doe/Collaborative Work", File(multipleAuthorsBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testTrailingNotesAndEntitiesAreDroppedFromTitles() {
+    val pathPattern = "FIRST_AUTHOR/BOOK_TITLE"
+    val splash = singleAuthorBook.copy(title = "The Big Splash (Julia on the Go! Book 2)", series = null)
+    val farts = singleAuthorBook.copy(title = "The Secret Life of Farts (Unabridged)", series = null)
+    val alone = singleAuthorBook.copy(title = "You're Gonna Die Alone (&amp; Other Excellent News)", series = null)
+    val inner = singleAuthorBook.copy(title = "The (Mostly) True Story", series = null)
+    assertEquals("Jane Doe/The Big Splash", File(splash.createPath(pathPattern)).path)
+    assertEquals("Jane Doe/The Secret Life of Farts", File(farts.createPath(pathPattern)).path)
+    assertEquals("Jane Doe/You're Gonna Die Alone", File(alone.createPath(pathPattern)).path)
+    assertEquals("Jane Doe/The (Mostly) True Story", File(inner.createPath(pathPattern)).path)
+    assertEquals("The Big Splash", splash.fileSafeTitle())
+  }
+
+  @Test
   fun testTrailingSeparatorWithoutSeries() {
     val pathPattern = "FIRST_AUTHOR/BOOK_TITLE - SERIES_NAME"
     val expected = "John Doe/Collaborative Work"

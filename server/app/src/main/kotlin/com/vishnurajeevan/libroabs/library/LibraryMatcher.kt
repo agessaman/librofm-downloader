@@ -2,6 +2,7 @@ package com.vishnurajeevan.libroabs.library
 
 import com.vishnurajeevan.libroabs.models.libro.Book
 import com.vishnurajeevan.libroabs.models.server.cleanAuthorName
+import com.vishnurajeevan.libroabs.models.server.cleanTitle
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -137,7 +138,7 @@ class LibraryMatcher {
   }
 
   private fun fuzzyScore(book: Book, localBook: LocalBook): Double {
-    val title = cleanTitle(book.title)
+    val title = book.title.cleanTitle()
     if (authorMatches(book, localBook.relativeDir)) return titleScore(title, localBook.titleCandidates)
     // The folder may be filed under a co-author or translator. A long, exact title is still a
     // useful hint, so offer it as an uncertain match.
@@ -146,11 +147,6 @@ class LibraryMatcher {
     return if (exactTitle && normalized.split(' ').size >= 3) UNSURE_TITLE_ONLY_SCORE else 0.0
   }
 
-  /** Decodes HTML entities Libro.fm leaves in titles and drops trailing "(Unabridged)"-style notes. */
-  internal fun cleanTitle(raw: String): String = raw
-    .replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
-    .replace(TRAILING_PARENTHETICAL, "")
-    .trim()
 
   private fun authorMatches(book: Book, relativeDir: String): Boolean {
     val segment = relativeDir.split('/').firstOrNull { it.isNotBlank() } ?: return false
@@ -220,7 +216,6 @@ class LibraryMatcher {
     val AUDIO_EXTENSIONS = setOf("m4b", "m4a", "mp3")
     const val MIN_SCORE = 0.75
     const val UNSURE_TITLE_ONLY_SCORE = 0.8
-    val TRAILING_PARENTHETICAL = Regex("(\\s*\\([^()]*\\))+\\s*$")
     const val JACCARD_THRESHOLD = 0.8
     val DIACRITICS = Regex("\\p{M}+")
     val APOSTROPHES = Regex("['\u2019]")

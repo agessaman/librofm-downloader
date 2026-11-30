@@ -25,7 +25,7 @@ fun PathTokens.convert(book: Book): String {
         PathTokens.FIRST_AUTHOR -> book.authors.first().cleanAuthorName()
         PathTokens.ALL_AUTHORS ->  book.authors.joinToString(", ") { it.cleanAuthorName() }
         PathTokens.SERIES_NAME ->  book.series?.toString() ?: ""
-        PathTokens.BOOK_TITLE ->  book.title.toString()
+        PathTokens.BOOK_TITLE ->  book.title.cleanTitle()
         PathTokens.ISBN ->  book.isbn.toString()
         PathTokens.FIRST_NARRATOR ->  book.audiobook_info.narrators.first().toString()
         PathTokens.ALL_NARRATORS ->  book.audiobook_info.narrators.joinToString(", ").toString()
@@ -41,6 +41,17 @@ private val invalidPathCharacters = Regex("[<>\"|?*]")
 private val controlCharacters = Regex("\\p{Cntrl}")
 private val whitespaceRuns = Regex("\\s+")
 private val spaceRuns = Regex(" {2,}")
+private val trailingNotes = Regex("(\\s*\\([^()]*\\))+\\s*$")
+
+/**
+ * Decodes the HTML entities Libro.fm leaves in titles and drops trailing notes such as
+ * "(Unabridged)" or "(Julia on the Go! Book 2)", which don't belong in a folder name.
+ */
+fun String.cleanTitle(): String {
+  val decoded = replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
+  return decoded.replace(trailingNotes, "").trim().ifEmpty { decoded.trim() }
+}
+
 private val leadingSeparators = Regex("^[\\s\\-\u2013.]+")
 private val trailingSeparators = Regex("[\\s\\-\u2013]+$")
 

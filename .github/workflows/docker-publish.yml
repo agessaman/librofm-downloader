@@ -13,6 +13,7 @@ on:
       - main
       - candidate
       - latest
+      - feature/manual-approval-ui
     # Publish semver tags as releases.
     tags: [ 'v*.*.*' ]
   pull_request:

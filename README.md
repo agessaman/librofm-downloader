@@ -90,6 +90,11 @@ PUBLICATION_DAY - Day book was published (numerical)
 You can set the env var `PATH_PATTERN` to change the default path pattern. The default is:
 `PATH_PATTERN=FIRST_AUTHOR/BOOK_TITLE`
 
+Audiobookshelf only reads a series number in a book folder name when it is followed by ` - ` or `. `, so the recommended pattern for an Audiobookshelf library is
+`PATH_PATTERN=FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED - BOOK_TITLE`. Separators next to an empty token are dropped, so a book without a series number still lands in `Author/Series/Title`.
+Credentials such as `, PhD` or `, PsyD` are removed from author folder names, because Audiobookshelf treats a comma in an author folder as an author separator.
+Single-file M4B downloads are named `<Title>.m4b` after the book, since the file name Libro.fm sends is sometimes truncated.
+
 ### Tracker Syncing
 
 #### Hardcover

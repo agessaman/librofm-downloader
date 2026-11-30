@@ -3,7 +3,9 @@ package com.vishnurajeevan.libroabs.libro
 import com.vishnurajeevan.libroabs.models.libro.Book
 import com.vishnurajeevan.libroabs.models.libro.BookInfo
 import com.vishnurajeevan.libroabs.models.libro.Genre
+import com.vishnurajeevan.libroabs.models.server.cleanAuthorName
 import com.vishnurajeevan.libroabs.models.server.createPath
+import com.vishnurajeevan.libroabs.models.server.fileSafeTitle
 import kotlinx.datetime.Instant
 import java.io.File
 import kotlin.test.Test
@@ -80,6 +82,60 @@ class PathTokenTest {
     genres = listOf(Genre("Science Fiction")),
     series = null,
     series_num = null
+  )
+
+  private val credentialedAuthorsBook = Book(
+    title = "Mindful Parenting",
+    authors = listOf("Christopher Willard, PsyD", "Darby Saxbe, PhD"),
+    isbn = "2222222222",
+    cover_url = "http://example.com/cover5.jpg",
+    audiobook_info = BookInfo(
+      narrators = listOf("Narrator One"),
+      duration = 3600,
+      track_count = 10
+    ),
+    publisher = "Credential Publisher",
+    publication_date = Instant.parse("2024-03-19T00:00:00.000Z"),
+    description = "Authors carrying academic credentials",
+    genres = listOf(Genre("Non-fiction")),
+    series = null,
+    series_num = null
+  )
+
+  private val seriesWithoutNumberBook = Book(
+    title = "The Great Novel",
+    authors = listOf("Jane Doe"),
+    isbn = "3333333333",
+    cover_url = "http://example.com/cover6.jpg",
+    audiobook_info = BookInfo(
+      narrators = listOf("John Smith"),
+      duration = 3600,
+      track_count = 12
+    ),
+    publisher = "Test Publisher",
+    publication_date = Instant.parse("2024-03-19T00:00:00.000Z"),
+    description = "A series book without a series number",
+    genres = listOf(Genre("Fiction")),
+    series = "Amazing Series",
+    series_num = null
+  )
+
+  private val fourthInSeriesBook = Book(
+    title = "The Great Novel",
+    authors = listOf("Jane Doe"),
+    isbn = "4444444444",
+    cover_url = "http://example.com/cover7.jpg",
+    audiobook_info = BookInfo(
+      narrators = listOf("John Smith"),
+      duration = 3600,
+      track_count = 12
+    ),
+    publisher = "Test Publisher",
+    publication_date = Instant.parse("2024-03-19T00:00:00.000Z"),
+    description = "The fourth book of a series",
+    genres = listOf(Genre("Fiction")),
+    series = "Amazing Series",
+    series_num = 4
   )
 
   @Test
@@ -227,6 +283,80 @@ class PathTokenTest {
       ).map {
         File(it.createPath(pathPattern)).path
       }
+    )
+  }
+
+  @Test
+  fun testAuthorCredentialsAreRemoved() {
+    assertEquals("Darby Saxbe", "Darby Saxbe, PhD".cleanAuthorName())
+    assertEquals("Christopher Willard", "Christopher Willard, PsyD".cleanAuthorName())
+    assertEquals("Jane Roe", "Jane Roe, Ph.D.".cleanAuthorName())
+    assertEquals("Jane Roe", "Jane Roe, M.D.".cleanAuthorName())
+    assertEquals("Jane Roe", "Jane Roe, LCSW".cleanAuthorName())
+    assertEquals("A B", "A B, MD, PhD".cleanAuthorName())
+    assertEquals("Dr. Erica Jordan-Thomas", "Dr. Erica Jordan-Thomas".cleanAuthorName())
+  }
+
+  @Test
+  fun testAuthorSuffixWithoutCredentialKeepsName() {
+    assertEquals("Martin Luther King Jr.", "Martin Luther King, Jr.".cleanAuthorName())
+  }
+
+  @Test
+  fun testCredentialedAuthorInPath() {
+    val pathPattern = "FIRST_AUTHOR/BOOK_TITLE"
+    val expected = "Christopher Willard/Mindful Parenting"
+    assertEquals(expected, File(credentialedAuthorsBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testCredentialedAuthorsInAllAuthorsPath() {
+    val pathPattern = "ALL_AUTHORS/BOOK_TITLE"
+    val expected = "Christopher Willard, Darby Saxbe/Mindful Parenting"
+    assertEquals(expected, File(credentialedAuthorsBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testSuffixAuthorInPath() {
+    val book = singleAuthorBook.copy(authors = listOf("Martin Luther King, Jr."))
+    val pathPattern = "FIRST_AUTHOR/BOOK_TITLE"
+    val expected = "Martin Luther King Jr/The Great Novel"
+    assertEquals(expected, File(book.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testDanglingSeparatorsWithoutSeries() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED - BOOK_TITLE"
+    val expected = "John Doe/Collaborative Work"
+    assertEquals(expected, File(multipleAuthorsBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testDanglingSeparatorsWithoutSeriesNumber() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED - BOOK_TITLE"
+    val expected = "Jane Doe/Amazing Series/The Great Novel"
+    assertEquals(expected, File(seriesWithoutNumberBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testDanglingSeparatorsWithSeriesNumber() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED - BOOK_TITLE"
+    val expected = "Jane Doe/Amazing Series/04 - The Great Novel"
+    assertEquals(expected, File(fourthInSeriesBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testTrailingSeparatorWithoutSeries() {
+    val pathPattern = "FIRST_AUTHOR/BOOK_TITLE - SERIES_NAME"
+    val expected = "John Doe/Collaborative Work"
+    assertEquals(expected, File(multipleAuthorsBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testFileSafeTitle() {
+    assertEquals(
+      "Exodus - The Archimedes Engine - Part One",
+      specialCharacterTitleBook.fileSafeTitle()
     )
   }
 }

@@ -14,6 +14,7 @@ import com.vishnurajeevan.libroabs.models.libro.Tracks
 import com.vishnurajeevan.libroabs.models.server.BookFormat
 import com.vishnurajeevan.libroabs.models.server.DownloadedFormat
 import com.vishnurajeevan.libroabs.models.server.ServerInfo
+import com.vishnurajeevan.libroabs.models.server.fileSafeTitle
 import com.vishnurajeevan.libroabs.storage.models.LibroDownloadItem
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -109,6 +110,10 @@ class BookDownloader(
     if (serverInfo.dryRun) {
       staging.deleteRecursively()
       return item
+    }
+
+    if (item.format == DownloadedFormat.M4B || item.format == DownloadedFormat.M4B_CONVERTED) {
+      renameSingleM4b(staging, book.fileSafeTitle())
     }
 
     promoteStaging(staging, final)
@@ -242,6 +247,25 @@ class BookDownloader(
         }
       })
   }
+}
+
+/**
+ * Renames the single m4b in [dir] to `<title>.m4b`.
+ *
+ * Libro.fm's Content-Disposition file names are sometimes truncated, so the audio file is named
+ * after the book instead. Folders holding zero or several m4b files are left alone.
+ */
+internal fun renameSingleM4b(dir: File, title: String) {
+  val m4bFiles = dir.listFiles { file ->
+    file.isFile && file.extension.equals("m4b", ignoreCase = true)
+  } ?: return
+  if (m4bFiles.size != 1) return
+
+  val source = m4bFiles.single()
+  val target = File(dir, "$title.m4b")
+  if (source.name == target.name) return
+
+  source.renameTo(target)
 }
 
 /**

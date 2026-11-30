@@ -1,6 +1,7 @@
 package com.vishnurajeevan.libroabs.library
 
 import com.vishnurajeevan.libroabs.models.libro.Book
+import com.vishnurajeevan.libroabs.models.server.cleanAuthorName
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -156,7 +157,8 @@ class LibraryMatcher {
     val segmentTokens = normalize(segment).split(' ').filter { it.isNotBlank() }
     if (segmentTokens.isEmpty()) return false
     return book.authors.any { author ->
-      val authorTokens = normalize(author).split(' ').filter { it.isNotBlank() }
+      // Folder names carry the cleaned author, without credentials such as ", PsyD".
+      val authorTokens = normalize(author.cleanAuthorName()).split(' ').filter { it.isNotBlank() }
       if (authorTokens.isEmpty()) return false
       if (authorTokens == segmentTokens) return true
       // "J.R.R. Tolkien" and "J. R. R. Tolkien" normalize to different token lists.

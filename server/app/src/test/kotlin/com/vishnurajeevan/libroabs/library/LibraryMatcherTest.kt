@@ -240,6 +240,16 @@ class LibraryMatcherTest {
   }
 
   @Test
+  fun credentialedAuthorMatchesFolderWithoutCredentials() {
+    touch("Christopher Willard/Mindful Parenting/Mindful Parenting.m4b")
+    val book = book("Mindful Parenting", "Christopher Willard, PsyD")
+
+    val result = matcher.match(listOf(book), matcher.scan(root.toFile()), ::defaultPath)
+
+    assertEquals("Christopher Willard/Mindful Parenting", result[book.isbn]?.relativePath)
+  }
+
+  @Test
   fun jaccardSimilarity() {
     assertEquals(1.0, matcher.jaccard("children of time", "children of time"))
     assertEquals(0.5, matcher.jaccard("children of time", "children of strife"))

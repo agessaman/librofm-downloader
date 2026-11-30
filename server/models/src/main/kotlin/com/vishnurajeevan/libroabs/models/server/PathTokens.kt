@@ -22,8 +22,8 @@ enum class PathTokens {
 
 fun PathTokens.convert(book: Book): String {
     return when(this) {
-        PathTokens.FIRST_AUTHOR -> book.authors.first().toString()
-        PathTokens.ALL_AUTHORS ->  book.authors.joinToString(", ").toString()
+        PathTokens.FIRST_AUTHOR -> book.authors.first().cleanAuthorName()
+        PathTokens.ALL_AUTHORS ->  book.authors.joinToString(", ") { it.cleanAuthorName() }
         PathTokens.SERIES_NAME ->  book.series?.toString() ?: ""
         PathTokens.BOOK_TITLE ->  book.title.toString()
         PathTokens.ISBN ->  book.isbn.toString()
@@ -41,6 +41,43 @@ private val invalidPathCharacters = Regex("[<>\"|?*]")
 private val controlCharacters = Regex("\\p{Cntrl}")
 private val whitespaceRuns = Regex("\\s+")
 private val spaceRuns = Regex(" {2,}")
+private val leadingSeparators = Regex("^[\\s\\-\u2013.]+")
+private val trailingSeparators = Regex("[\\s\\-\u2013]+$")
+
+/**
+ * Academic and professional credentials that Libro.fm appends to an author name after a comma.
+ * Each letter may be followed by a dot, so `PhD` and `Ph.D.` both match.
+ */
+private val authorCredentials = listOf(
+  "PhD", "PsyD", "MD", "EdD", "DPhil", "DO", "JD", "MBA", "MFA", "MA", "MS", "MSW", "LCSW", "RN",
+)
+
+private val authorCredentialSuffix = Regex(
+  authorCredentials.joinToString("|", prefix = ",\\s*(?:", postfix = ")\\.?\\s*$") { credential ->
+    credential.lowercase().map { "$it\\.?" }.joinToString("")
+  },
+  RegexOption.IGNORE_CASE,
+)
+
+/**
+ * Makes an author name usable as a single Audiobookshelf author folder.
+ *
+ * Audiobookshelf splits author folder names on `,`, `;`, `&` and ` and `, so a credentialed name
+ * such as `Christopher Willard, PsyD` would otherwise be read as two authors. Credentials are
+ * dropped and any remaining comma is replaced with a space.
+ */
+fun String.cleanAuthorName(): String {
+  var name = this
+  while (true) {
+    val stripped = name.replace(authorCredentialSuffix, "")
+    if (stripped == name) break
+    name = stripped
+  }
+  return name
+    .replace(",", " ")
+    .replace(whitespaceRuns, " ")
+    .trim()
+}
 
 /**
  * Makes a token value safe to use as a single path segment.
@@ -71,6 +108,10 @@ fun Book.createPath(pathPattern: String): String {
         }
       }
       pathReplace
+        // An empty token leaves its separators behind: "SERIES_NUM - BOOK_TITLE" without a series
+        // number would otherwise become " - Title".
+        .replace(leadingSeparators, "")
+        .replace(trailingSeparators, "")
         .replace(spaceRuns, " ")
         .trim()
         .trimEnd('.')
@@ -78,4 +119,14 @@ fun Book.createPath(pathPattern: String): String {
         .takeIf { it != "" }
     }
     .joinToString("/")
+}
+
+/**
+ * The book title as a safe file name, without an extension.
+ */
+fun Book.fileSafeTitle(): String {
+  return PathTokens.BOOK_TITLE.convert(this)
+    .sanitizePathComponent()
+    .trimEnd('.')
+    .trim()
 }

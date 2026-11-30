@@ -25,11 +25,47 @@ After the initial download of your library, the container will run a API server.
 Bind a host port to `8080` to access the services.
 
 Endpoints:
-- `GET`: `/` opens a basic web interface showing the current config and a button to trigger an update
+- `GET`: `/` opens the web page described below
 - `GET`: `/update` allows you to manually force a refresh (ie: when you just purchased a book). Pass `?overwrite=true` to force download your library.
 - `GET`: `/history` returns a json with your download history
 - `GET`: `/history/{isbn}` returns the single entry for an isbn
 - `DELETE`: `/history/{isbn}` deletes the history entry for an isbn
+
+
+----
+
+### Manual approval and the web page
+
+By default the container downloads every book it does not have yet on each scheduled check.
+Set `MANUAL_APPROVAL=true` to stop that: the scheduled check still refreshes your Libro.fm library
+and still looks for books that are already on your NAS, but nothing is downloaded until you ask for
+it on the web page. `GET /update?overwrite=true` still downloads everything, so you can use it as an
+escape hatch.
+
+The page at port `8080` lists your library with one of these states:
+
+- `New` - in your Libro.fm library, not on the NAS, not ignored
+- `Found on NAS` - a folder on the NAS looks like this book. The page shows the folder it found and
+  how sure it is. Choose `Confirm` to record the book as already on disk, so it is never downloaded,
+  or `Not this book` to dismiss the suggestion.
+- `On NAS` - either downloaded by this tool or confirmed by hand
+- `Ignored` - never downloaded, and hidden from the `New` list
+
+Books you queue show up as `Queued` and then `Downloading`. A failed download shows the error and a
+`Retry` button. Books are written to a hidden `.partial` folder next to the final folder and only
+moved into place once the download finished, so Audiobookshelf never sees a half written book.
+
+The page talks to these endpoints:
+
+- `GET /api/library` - the whole library with each book's state
+- `POST /api/refresh` - start a library check in the background
+- `POST /api/download` - `{"isbns": [...]}`, queues the books and returns `{"queued": n}`
+- `POST /api/ignore` - `{"isbns": [...]}`
+- `POST /api/unignore` - `{"isbns": [...]}`
+- `POST /api/dismiss-match` - `{"isbns": [...]}`, hides a suggested NAS match
+- `POST /api/mark-existing` - `{"items": [{"isbn": "...", "relativePath": "..."}]}`, records books
+  that are already on disk
+- `POST /api/forget` - `{"isbns": [...]}`, drops the download history entry so the book is new again
 
 
 ----
@@ -82,6 +118,7 @@ services:
       - LIBRO_FM_USERNAME=<>
       - LIBRO_FM_PASSWORD=<>
       # extra optional: setting these enables them, dont add them if you dont want them.
+      - MANUAL_APPROVAL=true #only download books you pick on the web page
       - FORMAT="M4B_MP3_FALLBACK/MP3/M4B_CONVERT_FALLBACK" #choose one `M4B_MP3_FALLBACK` is default
       - PARALLEL_COUNT="2" #increase parallel processing limit, default is 1, careful with memory usage!
       - LOG_LEVEL="NONE/INFO/VERBOSE"

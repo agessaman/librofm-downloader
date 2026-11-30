@@ -31,6 +31,7 @@ data class ServerInfo(
   val hardcoverSyncMode: TrackerSyncMode,
   val webhookUrls: List<String> = emptyList(),
   val libroFmHeaders: Map<String, String> = emptyMap(),
+  val manualApproval: Boolean = false,
 ) {
   fun prettyPrint(): String {
     return """
@@ -40,6 +41,7 @@ data class ServerInfo(
       |  Sync Interval: $syncInterval
       |  Parallel Count: $parallelCount
       |  Dry Run: $dryRun
+      |  Manual Approval: $manualApproval
       |  Rename Chapters: $renameChapters
       |  Write Title Tag: $writeTitleTag
       |  Format: $format

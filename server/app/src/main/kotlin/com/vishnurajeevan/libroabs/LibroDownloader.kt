@@ -44,6 +44,9 @@ class LibroDownloader : SuspendingCliktCommand("LibroFm Downloader") {
   private val dryRun by option("--dry-run", "-n", envvar = "DRY_RUN")
     .flag(default = false)
 
+  private val manualApproval by option("--manual-approval", envvar = "MANUAL_APPROVAL")
+    .flag(default = false)
+
   private val renameChapters by option("--rename-chapters", envvar = "RENAME_CHAPTERS")
     .flag(default = false)
 
@@ -119,6 +122,7 @@ class LibroDownloader : SuspendingCliktCommand("LibroFm Downloader") {
       syncInterval = syncInterval,
       parallelCount = parallelCount,
       dryRun = dryRun,
+      manualApproval = manualApproval,
       renameChapters = renameChapters,
       writeTitleTag = writeTitleTag,
       format = format,

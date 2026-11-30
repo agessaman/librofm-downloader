@@ -53,7 +53,7 @@ The page at port `8080` lists your library with one of these states:
 
 Books you queue show up as `Queued` and then `Downloading`. A failed download shows the error and a
 `Retry` button. Books are written to a hidden `.partial` folder next to the final folder and only
-moved into place once the download finished, so Audiobookshelf never sees a half written book.
+moved into place once the download has finished, so Audiobookshelf never sees a half-written book.
 
 The page talks to these endpoints:
 

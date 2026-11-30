@@ -333,7 +333,8 @@ internal fun buildApiBooks(
   val match = matches[book.isbn]
   ApiBook(
     isbn = book.isbn,
-    title = book.title,
+    title = book.title
+      .replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'"),
     authors = book.authors,
     narrators = book.audiobook_info.narrators,
     series = book.series,

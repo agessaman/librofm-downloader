@@ -211,6 +211,35 @@ class LibraryMatcherTest {
   }
 
   @Test
+  fun trailingParentheticalNotesAndEntitiesAreIgnored() {
+    touch("Angela Ahn/The Big Splash/The Big Splash.m4b")
+    touch("Malin Klingenberg/The Secret Life of Farts/The Secret Life of Farts.m4b")
+    touch("Devrie Brynn Donalson/You're Gonna Die Alone/You're Gonna Die Alone.m4b")
+    val splash = book("The Big Splash (Julia on the Go! Book 2)", "Angela Ahn")
+    val farts = book("The Secret Life of Farts (Unabridged)", "Malin Klingenberg")
+    val alone = book("You're Gonna Die Alone (&amp; Other Excellent News)", "Devrie Brynn Donalson")
+
+    val result = matcher.match(listOf(splash, farts, alone), matcher.scan(root.toFile()), ::defaultPath)
+
+    assertEquals("Angela Ahn/The Big Splash", result[splash.isbn]?.relativePath)
+    assertEquals("Malin Klingenberg/The Secret Life of Farts", result[farts.isbn]?.relativePath)
+    assertEquals("Devrie Brynn Donalson/You're Gonna Die Alone", result[alone.isbn]?.relativePath)
+  }
+
+  @Test
+  fun longExactTitleUnderAnotherAuthorIsAnUnsureMatch() {
+    touch("Adi Cabral/Trans Children in Today's Schools/Trans Children in Today's Schools.m4b")
+    touch("Vicki Grant/Grant/Grant.m4b")
+    val trans = book("Trans Children in Today's Schools", "Aidan Key")
+    val grant = book("Grant", "James Lee McDonough")
+
+    val result = matcher.match(listOf(trans, grant), matcher.scan(root.toFile()), ::defaultPath)
+
+    assertEquals(0.8, result[trans.isbn]?.score)
+    assertNull(result[grant.isbn], "short titles need the author to match")
+  }
+
+  @Test
   fun jaccardSimilarity() {
     assertEquals(1.0, matcher.jaccard("children of time", "children of time"))
     assertEquals(0.5, matcher.jaccard("children of time", "children of strife"))

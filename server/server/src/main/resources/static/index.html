@@ -121,13 +121,18 @@ main { padding-bottom: 120px; }
 .list-head label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .shelf { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .book {
-  display: grid; grid-template-columns: 22px 56px 1fr auto; gap: 14px; align-items: start;
+  display: grid; grid-template-columns: 22px 64px 1fr auto; gap: 16px; align-items: start;
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
 }
 .book.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.book input[type=checkbox] { margin: 20px 0 0; width: 16px; height: 16px; accent-color: var(--accent); }
+.book input[type=checkbox] { margin: 24px 0 0; width: 16px; height: 16px; accent-color: var(--accent); }
+.book input[type=checkbox][hidden] { display: block; visibility: hidden; }
+.status.DOWNLOADING::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; margin-right: 6px; vertical-align: 1px; animation: pulse 1.2s ease-in-out infinite;
+}
 .cover {
-  width: 56px; height: 56px; border-radius: 6px; object-fit: cover; background: var(--line);
+  width: 64px; height: 64px; border-radius: 4px; object-fit: cover; background: var(--line);
   box-shadow: var(--shadow);
 }
 .meta { min-width: 0; }
@@ -141,6 +146,7 @@ main { padding-bottom: 120px; }
   margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--moss-soft);
   display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; font-size: 13.5px;
 }
+.match.unsure { background: var(--amber-soft); }
 .match code { font: 12px/1.4 var(--mono); overflow-wrap: anywhere; }
 .match .acts { display: flex; gap: 6px; margin-left: auto; }
 .error { margin: 8px 0 0; color: var(--brick); font-size: 13px; }
@@ -345,7 +351,7 @@ main { padding-bottom: 120px; }
     }
     const d = state.data;
     const strong = d.books.filter(b => b.status === "NEW" && b.match && b.match.score >= 0.9);
-    if (strong.length) {
+    if (strong.length && (state.filter === "NEW" || state.filter === "ALL")) {
       const n = notice("", `${plural(strong.length, "new book")} already ${strong.length === 1 ? "looks" : "look"} like ${strong.length === 1 ? "it's" : "they're"} on your NAS. Confirm them so they're never downloaded again.`);
       const review = button("Review", "btn small", () => { state.filter = "MATCH"; writePref("filter", "MATCH"); render(); });
       const all = button(`Confirm ${strong.length}`, "btn small primary", () => confirmMatches(strong));
@@ -410,18 +416,21 @@ main { padding-bottom: 120px; }
     li.className = "book" + (state.selected.has(b.isbn) ? " selected" : "");
     const selectable = !["QUEUED", "DOWNLOADING"].includes(b.status);
     const series = b.series ? `<span class="series"> · ${esc(b.series)}${b.seriesNum != null ? " " + b.seriesNum : ""}</span>` : "";
-    const path = b.downloadedPath || b.targetPath;
+    const matched = b.status === "NEW" && b.match;
+    const path = b.downloadedPath || (matched ? "" : b.targetPath);
+    const pathLabel = b.downloadedPath ? "Saved at" : "Will save to";
+    const showStatus = !({ NEW: ["NEW", "MATCH"], IGNORED: ["IGNORED"] }[b.status] || []).includes(state.filter);
     li.innerHTML = `
-      <input type="checkbox" aria-label="Select ${esc(b.title)}" ${state.selected.has(b.isbn) ? "checked" : ""} ${selectable ? "" : "disabled"}>
+      <input type="checkbox" aria-label="Select ${esc(b.title)}" ${state.selected.has(b.isbn) ? "checked" : ""} ${selectable ? "" : "disabled hidden"}>
       <img class="cover" alt="" loading="lazy" src="${esc(b.coverUrl || "")}">
       <div class="meta">
         <h2>${esc(b.title)}</h2>
         <p class="byline">${esc((b.authors || []).join(", "))}${series}</p>
-        ${path ? `<p class="path" title="${b.downloadedPath ? "Saved at" : "Will save to"}">${esc(path)}</p>` : ""}
+        ${path ? `<p class="path"><span class="visually-hidden">${pathLabel}: </span>${esc(path)}</p>` : ""}
         ${b.error ? `<p class="error">${esc(b.error)}</p>` : ""}
       </div>
       <div class="side">
-        <span class="status ${b.status}">${STATUS_LABEL[b.status] || b.status}</span>
+        ${showStatus ? `<span class="status ${b.status}">${STATUS_LABEL[b.status] || b.status}</span>` : ""}
         <div class="row-acts"></div>
       </div>`;
     const cb = li.querySelector("input");
@@ -433,10 +442,11 @@ main { padding-bottom: 120px; }
     };
     li.querySelector("img").onerror = e => { e.target.removeAttribute("src"); };
 
-    if (b.status === "NEW" && b.match) {
+    if (matched) {
       const m = document.createElement("div");
-      m.className = "match";
-      m.innerHTML = `<span>Found on NAS${b.match.kind === "FUZZY" ? ` (${Math.round(b.match.score * 100)}% match)` : ""}:</span><code>${esc(b.match.relativePath)}</code><span class="acts"></span>`;
+      const sure = b.match.score >= 0.9;
+      m.className = "match" + (sure ? "" : " unsure");
+      m.innerHTML = `<span>${sure ? "Already on your NAS at" : "Might already be on your NAS at"}</span><code>${esc(b.match.relativePath)}</code><span class="acts"></span>`;
       m.querySelector(".acts").append(
         button("Not this book", "btn small quiet", () => dismissMatch(b)),
         button("Confirm", "btn small", () => confirmMatches([b])),

@@ -32,6 +32,7 @@ ENV \
     LIBRO_FM_USERNAME="" \
     LIBRO_FM_PASSWORD="" \
     DRY_RUN="false" \
+    MANUAL_APPROVAL="false" \
     LOG_LEVEL="NONE" \
     FORMAT="M4B_MP3_FALLBACK" \
     RENAME_CHAPTERS="false" \

@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import java.io.File
+import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -48,7 +49,11 @@ class BookDownloader(
     val final = targetDir(book)
     val staging = File(final.parentFile, ".${final.name}.partial")
     if (staging.exists()) staging.deleteRecursively()
-    staging.mkdirs()
+    if (!staging.mkdirs() && !staging.isDirectory) {
+      throw IOException(
+        "Couldn't create ${staging.path}. Check that the container's user can write to the media folder."
+      )
+    }
 
     val item = try {
       when (serverInfo.format) {

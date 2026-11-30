@@ -64,6 +64,24 @@ class PathTokenTest {
     series_num = 2
   )
 
+  private val specialCharacterTitleBook = Book(
+    title = "Exodus: The Archimedes Engine / Part One",
+    authors = listOf("Peter F. Hamilton"),
+    isbn = "1111111111",
+    cover_url = "http://example.com/cover4.jpg",
+    audiobook_info = BookInfo(
+      narrators = listOf("Narrator One"),
+      duration = 1800,
+      track_count = 6
+    ),
+    publisher = "Special Publisher",
+    publication_date = Instant.parse("2024-09-10T00:00:00.000Z"),
+    description = "A title with characters that are invalid in paths",
+    genres = listOf(Genre("Science Fiction")),
+    series = null,
+    series_num = null
+  )
+
   @Test
   fun testAuthorFirstBookTitle() {
     val pathPattern = "FIRST_AUTHOR/BOOK_TITLE"
@@ -92,6 +110,34 @@ class PathTokenTest {
     val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM - BOOK_TITLE"
     val expected = "Jane Doe/Amazing Series/1 - The Great Novel"
     assertEquals(expected, File(singleAuthorBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testSeriesNumIsNotPadded() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM BOOK_TITLE"
+    val expected = "Jane Doe/Amazing Series/1 The Great Novel"
+    assertEquals(expected, File(singleAuthorBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testPaddedSeriesNum() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED BOOK_TITLE"
+    val expected = "Jane Doe/Amazing Series/01 The Great Novel"
+    assertEquals(expected, File(singleAuthorBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testPaddedSeriesNumWithoutSeries() {
+    val pathPattern = "FIRST_AUTHOR/SERIES_NAME/SERIES_NUM_PADDED BOOK_TITLE"
+    val expected = "John Doe/Collaborative Work"
+    assertEquals(expected, File(multipleAuthorsBook.createPath(pathPattern)).path)
+  }
+
+  @Test
+  fun testTitleWithInvalidPathCharacters() {
+    val pathPattern = "FIRST_AUTHOR/BOOK_TITLE"
+    val expected = "Peter F. Hamilton/Exodus - The Archimedes Engine - Part One"
+    assertEquals(expected, File(specialCharacterTitleBook.createPath(pathPattern)).path)
   }
 
   @Test

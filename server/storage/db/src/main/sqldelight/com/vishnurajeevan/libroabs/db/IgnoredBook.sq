@@ -1,0 +1,23 @@
+CREATE TABLE ignored_book (
+  isbn TEXT PRIMARY KEY NOT NULL
+);
+
+insertIgnored:
+INSERT OR REPLACE INTO ignored_book
+VALUES ?;
+
+deleteIgnored:
+DELETE
+FROM ignored_book
+WHERE isbn = ?;
+
+selectAll:
+SELECT isbn
+FROM ignored_book;
+
+isIgnored:
+SELECT EXISTS (
+  SELECT *
+  FROM ignored_book
+  WHERE isbn =?
+);

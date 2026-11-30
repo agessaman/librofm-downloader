@@ -7,5 +7,5 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class DownloadedFormat() {
-  M4B, M4B_CONVERTED, MP3
+  M4B, M4B_CONVERTED, MP3, EXISTING
 }

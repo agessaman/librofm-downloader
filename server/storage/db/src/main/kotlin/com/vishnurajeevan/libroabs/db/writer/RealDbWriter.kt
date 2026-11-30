@@ -1,6 +1,7 @@
 package com.vishnurajeevan.libroabs.db.writer
 
 import com.vishnurajeevan.libroabs.db.DownloadHistoryQueries
+import com.vishnurajeevan.libroabs.db.IgnoredBookQueries
 import com.vishnurajeevan.libroabs.db.PdfExtraDownloadHistoryQueries
 import com.vishnurajeevan.libroabs.db.TrackerWishlistSyncStatusQueries
 import com.vishnurajeevan.libroabs.db.WishlistSyncStatusQueries
@@ -22,6 +23,7 @@ class RealDbWriter(
   private val wishlistSyncStatusQueries: WishlistSyncStatusQueries,
   private val trackerWishlistSyncStatusQueries: TrackerWishlistSyncStatusQueries,
   private val pdfExtraDownloadHistoryQueries: PdfExtraDownloadHistoryQueries,
+  private val ignoredBookQueries: IgnoredBookQueries,
   @Io private val ioDispatcher: CoroutineDispatcher,
   private val logger: Logger,
   @Named("dryRun") private val dryRun: Boolean
@@ -39,6 +41,8 @@ class RealDbWriter(
       is TrackerWishlistSyncStatus -> write.handle(trackerWishlistSyncStatusQueries)
       is DownloadPdfExtraItem -> write.handle(pdfExtraDownloadHistoryQueries)
       is DeleteDownloadHistoryItem -> write.handle(downloadHistoryQueries, pdfExtraDownloadHistoryQueries)
+      is IgnoreBook -> write.handle(ignoredBookQueries)
+      is UnignoreBook -> write.handle(ignoredBookQueries)
     }
   }
 }

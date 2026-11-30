@@ -14,7 +14,16 @@ import java.util.*
 interface DatabaseComponent {
   @SingleIn(AppScope::class)
   @Provides
-  fun driver(serverInfo: ServerInfo): SqlDriver = JdbcSqliteDriver("jdbc:sqlite:${serverInfo.dataDir}/data.db", Properties(), Database.Schema)
+  fun driver(serverInfo: ServerInfo): SqlDriver = JdbcSqliteDriver(
+    "jdbc:sqlite:${serverInfo.dataDir}/data.db",
+    Properties().apply {
+      // The driver opens a connection per thread. WAL lets the web page read while a download or
+      // a bulk confirm writes, and the timeout makes a locked connection wait instead of failing.
+      setProperty("journal_mode", "WAL")
+      setProperty("busy_timeout", "15000")
+    },
+    Database.Schema,
+  )
 
   @SingleIn(AppScope::class)
   @Provides

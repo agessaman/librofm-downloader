@@ -6,6 +6,7 @@ import com.vishnurajeevan.libroabs.db.repo.IgnoredBookRepo
 import com.vishnurajeevan.libroabs.db.writer.DbWriter
 import com.vishnurajeevan.libroabs.db.writer.DeleteDownloadHistoryItem
 import com.vishnurajeevan.libroabs.db.writer.DownloadItem
+import com.vishnurajeevan.libroabs.db.writer.DownloadItems
 import com.vishnurajeevan.libroabs.db.writer.IgnoreBook
 import com.vishnurajeevan.libroabs.db.writer.UnignoreBook
 import com.vishnurajeevan.libroabs.download.BookDownloader
@@ -179,7 +180,8 @@ class LibraryServiceImpl(
 
   override suspend fun markExisting(items: List<MarkExistingItem>) {
     val mediaDir = File(serverInfo.mediaDir)
-    items.forEach { item ->
+    // Check every path before writing anything, so a bad entry doesn't leave a half-applied batch.
+    val writes = items.map { item ->
       val relativePath = item.relativePath.trim()
       require(relativePath.isNotEmpty()) { "Empty path for ${item.isbn}" }
       require(!relativePath.startsWith("/") && !relativePath.startsWith("\\")) {
@@ -190,16 +192,17 @@ class LibraryServiceImpl(
       }
       val target = File(mediaDir, relativePath)
       require(target.exists()) { "Path for ${item.isbn} does not exist: ${item.relativePath}" }
-      dbWriter.write(
-        DownloadItem(
-          isbn = item.isbn,
-          format = DownloadedFormat.EXISTING,
-          path = target.path,
-        )
+      DownloadItem(
+        isbn = item.isbn,
+        format = DownloadedFormat.EXISTING,
+        path = target.path,
       )
-      matches = matches - item.isbn
-      clearFailedJob(item.isbn)
     }
+    if (writes.isEmpty()) return
+    dbWriter.write(DownloadItems(writes))
+    val isbns = writes.map { it.isbn }.toSet()
+    matches = matches - isbns
+    isbns.forEach { clearFailedJob(it) }
   }
 
   override suspend fun dismissMatch(isbns: List<String>) {

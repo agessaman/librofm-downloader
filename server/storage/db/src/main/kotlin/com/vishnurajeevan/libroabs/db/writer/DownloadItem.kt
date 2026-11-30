@@ -19,3 +19,14 @@ fun DownloadItem.handle(downloadHistoryQueries: DownloadHistoryQueries) {
     )
   )
 }
+
+/** Several history entries written in one transaction, such as a bulk confirm from the web page. */
+data class DownloadItems(
+  val items: List<DownloadItem>,
+): DbWrite
+
+fun DownloadItems.handle(downloadHistoryQueries: DownloadHistoryQueries) {
+  downloadHistoryQueries.transaction {
+    items.forEach { it.handle(downloadHistoryQueries) }
+  }
+}

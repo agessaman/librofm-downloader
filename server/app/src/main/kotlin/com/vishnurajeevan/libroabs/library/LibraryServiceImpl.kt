@@ -159,11 +159,22 @@ class LibraryServiceImpl(
   }
 
   override suspend fun ignore(isbns: List<String>) {
-    isbns.forEach { dbWriter.write(IgnoreBook(it)) }
+    isbns.forEach {
+      dbWriter.write(IgnoreBook(it))
+      clearFailedJob(it)
+    }
   }
 
   override suspend fun unignore(isbns: List<String>) {
-    isbns.forEach { dbWriter.write(UnignoreBook(it)) }
+    isbns.forEach {
+      dbWriter.write(UnignoreBook(it))
+      clearFailedJob(it)
+    }
+  }
+
+  /** A failed download outranks every other status, so clear it once the user decides what to do. */
+  private fun clearFailedJob(isbn: String) {
+    jobs.computeIfPresent(isbn) { _, job -> job.takeUnless { it.status == JobStatus.FAILED } }
   }
 
   override suspend fun markExisting(items: List<MarkExistingItem>) {
@@ -187,6 +198,7 @@ class LibraryServiceImpl(
         )
       )
       matches = matches - item.isbn
+      clearFailedJob(item.isbn)
     }
   }
 
@@ -203,7 +215,10 @@ class LibraryServiceImpl(
   }
 
   override suspend fun forget(isbns: List<String>) {
-    isbns.forEach { dbWriter.write(DeleteDownloadHistoryItem(it)) }
+    isbns.forEach {
+      dbWriter.write(DeleteDownloadHistoryItem(it))
+      clearFailedJob(it)
+    }
     rescan()
   }
 

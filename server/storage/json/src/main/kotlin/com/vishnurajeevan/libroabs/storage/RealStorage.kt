@@ -2,12 +2,7 @@ package com.vishnurajeevan.libroabs.storage
 
 import com.vishnurajeevan.libroabs.models.Logger
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,13 +21,10 @@ class RealStorage<T : Any>(
   private val logger: Logger,
   private val dryRun: Boolean
 ) : Storage<T> {
-  private val scope = CoroutineScope(dispatcher + SupervisorJob())
   private val json = Json {
     prettyPrint = true
     ignoreUnknownKeys = true
   }
-
-  private val writeQueue: MutableStateFlow<T?> = MutableStateFlow(null)
 
   private lateinit var _dryRunData: T
 
@@ -66,24 +58,16 @@ class RealStorage<T : Any>(
         }
       }
     }
-
-    scope.launch {
-      writeQueue.filterNotNull().collect {
-        mutex.withLock {
-          logger.v("Writing $it to storage")
-          data = it
-        }
-      }
-    }
   }
 
   override suspend fun getData(): T = withContext(dispatcher) { data }
 
-  override suspend fun update(update: suspend (T) -> T) {
-    scope.launch {
+  // Waits for the write, so a read right after an update sees the new data.
+  override suspend fun update(update: suspend (T) -> T) = withContext(dispatcher) {
+    mutex.withLock {
       val new = update(data)
-      logger.v("dispatching $new to storage ${file.path}")
-      writeQueue.emit(new)
+      logger.v("Writing to storage ${file.path}")
+      data = new
     }
   }
 

@@ -201,6 +201,16 @@ class LibraryMatcherTest {
   }
 
   @Test
+  fun authorInitialsMatchWithOrWithoutSpaces() {
+    touch("J.R.R. Tolkien/The Hobbit/The Hobbit.m4b")
+    val hobbit = book("The Hobbit", "J. R. R. Tolkien")
+
+    val result = matcher.match(listOf(hobbit), matcher.scan(root.toFile()), ::defaultPath)
+
+    assertEquals("J.R.R. Tolkien/The Hobbit", result[hobbit.isbn]?.relativePath)
+  }
+
+  @Test
   fun jaccardSimilarity() {
     assertEquals(1.0, matcher.jaccard("children of time", "children of time"))
     assertEquals(0.5, matcher.jaccard("children of time", "children of strife"))

@@ -148,6 +148,8 @@ class LibraryMatcher {
       val authorTokens = normalize(author).split(' ').filter { it.isNotBlank() }
       if (authorTokens.isEmpty()) return false
       if (authorTokens == segmentTokens) return true
+      // "J.R.R. Tolkien" and "J. R. R. Tolkien" normalize to different token lists.
+      if (authorTokens.joinToString("") == segmentTokens.joinToString("")) return true
       val lastName = authorTokens.last()
       lastName in segmentTokens && authorTokens.dropLast(1).any { it in segmentTokens }
     }
